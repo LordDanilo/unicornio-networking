@@ -1,0 +1,267 @@
+import {
+  Award,
+  BarChart3,
+  ChevronRight,
+  Database as DbIcon,
+  Download,
+  Eye,
+  EyeOff,
+  MessageSquareQuote,
+  Search,
+  Target,
+  Trash2,
+  Trophy,
+  Users,
+  Wand2,
+} from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { CategoryIcon } from '../../components/icons';
+import { LeaderboardCard } from '../../components/LeaderboardCard';
+import { Avatar } from '../../components/ui';
+import { CATEGORIES } from '../../data/categories';
+import { useDb } from '../../hooks/useDb';
+import * as db from '../../services/db';
+import { clearDemoData, hasDemoData, seedDemoData } from '../../services/demo';
+import { exportAnswers, exportContacts, exportGlobalStats, exportParticipants, exportRankings } from '../../services/export';
+import { computeLeaderboards, setRankingsRevealed } from '../../services/rankings';
+import { computeGlobalStats, computeStats } from '../../services/stats';
+import { formatDateTime, normalize } from '../../utils/format';
+
+type Tab = 'overview' | 'participants' | 'rankings' | 'data';
+
+const TABS: { id: Tab; label: string; icon: typeof Users }[] = [
+  { id: 'overview', label: 'Resumen', icon: BarChart3 },
+  { id: 'participants', label: 'Participantes', icon: Users },
+  { id: 'rankings', label: 'Rankings', icon: Trophy },
+  { id: 'data', label: 'Datos', icon: DbIcon },
+];
+
+export function AdminDashboardPage() {
+  const state = useDb();
+  const [tab, setTab] = useState<Tab>('overview');
+  const global = useMemo(() => computeGlobalStats(state), [state]);
+  const boards = useMemo(() => computeLeaderboards(state), [state]);
+
+  return (
+    <div>
+      <div className="mb-5 animate-fade-up">
+        <h1 className="font-display text-2xl font-bold">Admin Dashboard</h1>
+        <p className="text-sm text-violet-200/60">Datos de este navegador · localStorage</p>
+      </div>
+
+      <div className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+        {TABS.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            onClick={() => setTab(id)}
+            className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition ${
+              tab === id ? 'border-violet-400 bg-violet-500/25 text-white' : 'border-white/10 bg-white/5 text-violet-200/70 hover:bg-white/10'
+            }`}
+          >
+            <Icon className="h-4 w-4" /> {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'overview' && (
+        <div className="space-y-6 animate-fade-up">
+          <RevealPanel revealed={state.settings.rankingsRevealed} revealedAt={state.settings.revealedAt} />
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Stat icon={<Users className="h-5 w-5" />} label="Participantes" value={global.participants} />
+            <Stat icon={<Users className="h-5 w-5" />} label="Personas registradas" value={global.contacts} />
+            <Stat icon={<MessageSquareQuote className="h-5 w-5" />} label="Respuestas" value={global.answers} />
+            <Stat icon={<Target className="h-5 w-5" />} label="Misiones completadas" value={global.missionsCompleted} />
+            {CATEGORIES.map((c) => (
+              <Stat key={c.id} icon={<CategoryIcon category={c.id} className={`h-5 w-5 ${c.text}`} />} label={`Personas ${c.label}`} value={global.byCategory[c.id]} />
+            ))}
+            <Stat icon={<Award className="h-5 w-5" />} label="Logros desbloqueados" value={global.achievementsUnlocked} />
+          </div>
+          <p className="text-xs text-violet-200/45">
+            Las cifras excluyen contactos eliminados, respuestas vacías y registros duplicados dentro de un mismo participante.
+          </p>
+        </div>
+      )}
+
+      {tab === 'participants' && <ParticipantsList />}
+
+      {tab === 'rankings' && (
+        <div className="space-y-5 animate-fade-up">
+          <RevealPanel revealed={state.settings.rankingsRevealed} revealedAt={state.settings.revealedAt} />
+          <div className="grid gap-4 md:grid-cols-2">
+            {boards.map((b) => (
+              <LeaderboardCard key={b.def.id} result={b} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {tab === 'data' && <DataPanel />}
+    </div>
+  );
+}
+
+function Stat({ icon, label, value }: { icon: ReactNode; label: string; value: number }) {
+  return (
+    <div className="card p-4">
+      <div className="flex items-center gap-2 text-violet-300/80">{icon}</div>
+      <p className="mt-2 font-display text-3xl font-bold leading-none">{value}</p>
+      <p className="mt-1 text-xs text-violet-200/60">{label}</p>
+    </div>
+  );
+}
+
+function RevealPanel({ revealed, revealedAt }: { revealed: boolean; revealedAt?: string }) {
+  return (
+    <div className={`card flex flex-col gap-4 p-5 sm:flex-row sm:items-center ${revealed ? 'border-fuchsia-400/40 bg-fuchsia-500/10' : ''}`}>
+      <div className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${revealed ? 'bg-fuchsia-500/25 text-fuchsia-200' : 'bg-white/5 text-violet-300/70'}`}>
+        {revealed ? <Eye className="h-6 w-6" /> : <EyeOff className="h-6 w-6" />}
+      </div>
+      <div className="flex-1">
+        <p className="font-display font-semibold">{revealed ? 'Rankings visibles para participantes' : 'Rankings ocultos'}</p>
+        <p className="text-sm text-violet-200/65">
+          {revealed
+            ? `Revelados ${revealedAt ? formatDateTime(revealedAt) : ''}. Los participantes ven la sección Resultados.`
+            : 'Los participantes no saben qué rankings existen. Revélalos todos a la vez en la premiación.'}
+        </p>
+      </div>
+      {revealed ? (
+        <button className="btn-secondary" onClick={() => setRankingsRevealed(false)}>
+          <EyeOff className="h-5 w-5" /> Ocultar de nuevo
+        </button>
+      ) : (
+        <button className="btn-primary" onClick={() => window.confirm('¿Revelar TODOS los rankings a los participantes?') && setRankingsRevealed(true)}>
+          <Trophy className="h-5 w-5" /> Revelar todos
+        </button>
+      )}
+    </div>
+  );
+}
+
+function ParticipantsList() {
+  const state = useDb();
+  const [query, setQuery] = useState('');
+  const rows = useMemo(
+    () =>
+      state.participants
+        .map((p) => ({ p, s: computeStats(state, p.id) }))
+        .filter(({ p }) => !query || normalize(p.name).includes(normalize(query)))
+        .sort((a, b) => b.s.totalContacts - a.s.totalContacts),
+    [state, query],
+  );
+
+  return (
+    <div className="space-y-4 animate-fade-up">
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-violet-300/50" />
+        <input className="input pl-11" placeholder="Buscar participante" value={query} onChange={(e) => setQuery(e.target.value)} />
+      </div>
+      {rows.length === 0 ? (
+        <p className="card px-4 py-8 text-center text-sm text-violet-200/60">Sin participantes todavía. Puedes cargar datos demo en la pestaña Datos.</p>
+      ) : (
+        <div className="grid gap-2 lg:grid-cols-2">
+          {rows.map(({ p, s }) => (
+            <Link key={p.id} to={`/admin/p/${p.id}`} className="card card-hover block p-4">
+              <div className="flex items-center gap-3">
+                <Avatar name={p.name} size="sm" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">
+                    {p.name} {p.isDemo && <span className="chip ml-1 text-[10px]">demo</span>}
+                  </p>
+                  <p className="text-xs text-violet-200/55">
+                    {s.totalContacts} personas · {s.totalAnswers} respuestas
+                  </p>
+                </div>
+                <ChevronRight className="h-5 w-5 text-violet-300/50" />
+              </div>
+              <div className="mt-3 grid grid-cols-6 gap-1.5 text-center text-[11px]">
+                {CATEGORIES.map((c) => (
+                  <div key={c.id} className={`rounded-lg ${c.bg} py-1.5`}>
+                    <p className={`font-bold ${c.text}`}>{s.byCategory[c.id]}</p>
+                    <p className="text-violet-200/60">{c.id === 'SECURITY' ? 'SEC' : c.label}</p>
+                  </div>
+                ))}
+                <div className="rounded-lg bg-emerald-500/10 py-1.5">
+                  <p className="font-bold text-emerald-300">{s.missionsCompleted}</p>
+                  <p className="text-violet-200/60">Misión</p>
+                </div>
+                <div className="rounded-lg bg-fuchsia-500/10 py-1.5">
+                  <p className="font-bold text-fuchsia-300">{s.achievementsUnlocked}</p>
+                  <p className="text-violet-200/60">Logros</p>
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DataPanel() {
+  const state = useDb();
+  const demo = hasDemoData(state);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const exports: { label: string; run: () => void }[] = [
+    { label: 'Participantes', run: () => exportParticipants(state) },
+    { label: 'Personas registradas', run: () => exportContacts(state) },
+    { label: 'Respuestas', run: () => exportAnswers(state) },
+    { label: 'Estadísticas generales', run: () => exportGlobalStats(state) },
+    { label: 'Rankings', run: () => exportRankings(state) },
+  ];
+
+  return (
+    <div className="grid gap-5 animate-fade-up lg:grid-cols-2">
+      <section className="card p-5">
+        <h2 className="section-title">Exportar CSV</h2>
+        <p className="mt-1 text-sm text-violet-200/60">Descarga los datos de este navegador.</p>
+        <div className="mt-4 grid gap-2">
+          {exports.map((e) => (
+            <button key={e.label} onClick={e.run} className="btn-secondary justify-between">
+              {e.label} <Download className="h-4 w-4" />
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="card p-5">
+        <h2 className="section-title">Datos de prueba</h2>
+        <p className="mt-1 text-sm text-violet-200/60">Genera participantes demo para probar estadísticas y rankings. Se marcan como “demo” y se limpian sin tocar los datos reales.</p>
+        {msg && <p className="mt-3 rounded-lg bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">{msg}</p>}
+        <div className="mt-4 grid gap-2">
+          <button
+            className="btn-secondary"
+            onClick={() => {
+              const n = seedDemoData();
+              setMsg(`Se crearon ${n} participantes demo.`);
+            }}
+          >
+            <Wand2 className="h-5 w-5" /> Cargar datos demo
+          </button>
+          <button
+            className="btn-secondary"
+            disabled={!demo}
+            onClick={() => {
+              clearDemoData();
+              setMsg('Datos demo eliminados.');
+            }}
+          >
+            <Trash2 className="h-5 w-5" /> Limpiar datos demo
+          </button>
+          <button
+            className="btn-danger mt-3"
+            onClick={() => {
+              if (window.confirm('¿Reiniciar TODOS los datos de este navegador (participantes reales y demo)? No se puede deshacer.')) {
+                db.reset();
+                setMsg('Todos los datos fueron reiniciados.');
+              }
+            }}
+          >
+            <Trash2 className="h-5 w-5" /> Reiniciar todos los datos
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,53 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply bg-night-950 text-white font-sans antialiased min-h-screen;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(124, 58, 237, 0.28), transparent 70%),
+      radial-gradient(ellipse 60% 40% at 100% 100%, rgba(167, 139, 250, 0.10), transparent 70%);
+    background-attachment: fixed;
+  }
+  input, textarea, select { font-size: 16px; } /* evita zoom en iOS */
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-sm;
+  }
+  .card-hover {
+    @apply transition hover:border-violet-400/40 hover:bg-white/[0.07] active:scale-[0.99];
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 min-h-[48px] font-semibold transition active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .btn-primary {
+    @apply btn bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-violet-900/40 hover:brightness-110;
+  }
+  .btn-secondary {
+    @apply btn border border-white/15 bg-white/5 text-violet-100 hover:bg-white/10;
+  }
+  .btn-ghost {
+    @apply btn text-violet-200 hover:bg-white/5;
+  }
+  .btn-danger {
+    @apply btn border border-rose-400/30 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20;
+  }
+  .input {
+    @apply w-full rounded-xl border border-white/10 bg-night-900/80 px-4 py-3 text-white placeholder:text-white/35 outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-500/30;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-violet-100/80;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-violet-100;
+  }
+  .section-title {
+    @apply font-display text-lg font-semibold text-white;
+  }
+}
+
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
