@@ -81,8 +81,20 @@ Reinicia `npm run dev` después de cambiarla.
 1. Abrir la app → escribir el nombre → **Start Networking**.
 2. Se crea un participante con **id interno único** (el nombre no es el identificador; dos “María” no se mezclan).
 3. La app recuerda la sesión en ese navegador. Desde el avatar (móvil) o la barra lateral (desktop) → **Cambiar participante** para cerrar la sesión local y que otra persona use el mismo dispositivo. En la pantalla de bienvenida aparece “Continuar como…” para retomar una sesión anterior.
-4. **Registrar persona** (botón `+` central): solo nombre y categoría son obligatorios; “Más detalles” abre los campos opcionales. “Guardar y registrar otra” permite cargar varias seguidas.
-5. En la ficha de cada persona: **Add Question** → elegir del banco (Technology, Experience, Personal Projects, Fun, English) o escribir una personalizada → anotar la respuesta. También: editar, eliminar, notas adicionales.
+4. **Registrar persona** (botón grande del inicio o `+` central): se escribe **solo el código** de la persona. Su nombre y área (QA, DEV o Seguridad) aparecen automáticamente y al confirmar se pasa directo a hacer preguntas. Si ya estaba registrada, lleva a seguir preguntándole.
+5. **Hacer pregunta**: el participante escribe su propia pregunta y la respuesta. “Guardar y hacer otra pregunta” permite encadenar varias. En la ficha también se puede eliminar a la persona y agregar notas.
+
+### Lista de personas del evento (códigos)
+Las personas registrables están en [`src/data/roster.ts`](src/data/roster.ts):
+
+| Código | Nombre | Área      |
+| ------ | ------ | --------- |
+| 01     | Asuri  | QA        |
+| 02     | Danilo | DEV       |
+| 03     | Jinx   | Seguridad |
+| 04     | Dariel | QA        |
+
+Para agregar más, añade una línea `{ code: '05', name: '...', category: 'QA' | 'DEV' | 'SECURITY' }`, haz commit y push: GitHub Pages se vuelve a desplegar solo. Escribir “1” equivale a “01”.
 6. **Misiones**: tres misiones, se marcan como completadas y opcionalmente se asocian a una persona.
 7. **Logros**: se desbloquean automáticamente con una animación. Los secretos no aparecen en la lista hasta descubrirse.
 
@@ -98,7 +110,8 @@ En **Admin → Datos**: *Cargar datos demo* crea 8 participantes marcados como `
 ## Reglas de conteo (logros, rankings y estadísticas)
 
 - Los contactos eliminados no cuentan (se borran junto con sus respuestas).
-- Duplicados del mismo participante (mismo nombre normalizado + misma categoría) cuentan una sola vez. El formulario avisa al detectarlos.
+- Cada código cuenta una sola vez por participante (registrar el mismo código dos veces no es posible: lleva a su ficha).
+- Contactos antiguos de la categoría “Otro” (eliminada) no cuentan.
 - Las respuestas vacías no cuentan; una respuesta idéntica repetida a la misma persona cuenta una vez.
 - Los empates comparten posición (1, 1, 3…) y se marcan como “Empate”.
 - Los logros son permanentes: no se pierden si luego se elimina un contacto.
@@ -111,7 +124,7 @@ Logros y rankings son independientes de cualquier sistema de XP. *Networking XP 
 ```
 src/
 ├── components/   UI reutilizable (Logo, tarjetas, toast de logros, iconos…)
-├── data/         Datos estáticos: categorías, banco de preguntas, misiones, logros
+├── data/         Datos estáticos: categorías, roster de códigos, misiones, logros
 ├── hooks/        useDb, useSession, useParticipantData
 ├── layouts/      ParticipantLayout (nav inferior móvil / sidebar desktop), AdminLayout
 ├── pages/        Pantallas de participante y pages/admin

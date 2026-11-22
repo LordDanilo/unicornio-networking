@@ -1,114 +1,104 @@
-import { Check, PenLine, Save } from 'lucide-react';
-import { useState } from 'react';
+import { PenLine, Plus, Save } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { PageHeader } from '../components/ui';
-import { CUSTOM_TOPIC, QUESTION_BANK } from '../data/questions';
+import { Avatar, CategoryBadge, PageHeader } from '../components/ui';
+import { CUSTOM_TOPIC } from '../data/questions';
 import { useDb } from '../hooks/useDb';
 import { useActiveParticipant } from '../hooks/useSession';
 import { addAnswer } from '../services/answers';
 import { firstName } from '../utils/format';
 
+/** Pregunta personalizada + respuesta. */
 export function AddAnswerPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const participant = useActiveParticipant()!;
   const state = useDb();
   const contact = state.contacts.find((c) => c.id === id);
+  const questionRef = useRef<HTMLInputElement>(null);
 
-  // Por defecto: pregunta personalizada.
-  const [topic, setTopic] = useState(CUSTOM_TOPIC);
-  const [question, setQuestion] = useState<string | null>(null);
-  const [custom, setCustom] = useState('');
+  const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
+  const [savedCount, setSavedCount] = useState(0);
 
   if (!contact || contact.participantId !== participant.id) return <Navigate to="/app/people" replace />;
 
-  const isCustom = topic === CUSTOM_TOPIC;
-  const finalQuestion = isCustom ? custom.trim() : question;
-  const canSave = !!finalQuestion && answer.trim().length > 0;
-  const asked = new Set(state.answers.filter((a) => a.contactId === contact.id).map((a) => a.question));
+  const canSave = question.trim().length > 0 && answer.trim().length > 0;
+  const total = state.answers.filter((a) => a.contactId === contact.id).length;
 
-  const save = () => {
-    if (!canSave || !finalQuestion) return;
-    addAnswer(participant.id, contact.id, { question: finalQuestion, answer, topic });
-    navigate(`/app/people/${contact.id}`, { replace: true });
+  const save = (another: boolean) => {
+    if (!canSave) return;
+    addAnswer(participant.id, contact.id, { question, answer, topic: CUSTOM_TOPIC });
+    if (another) {
+      setQuestion('');
+      setAnswer('');
+      setSavedCount((n) => n + 1);
+      questionRef.current?.focus();
+    } else {
+      navigate(`/app/people/${contact.id}`, { replace: true });
+    }
   };
 
-  const currentTopic = QUESTION_BANK.find((t) => t.id === topic);
-
   return (
-    <div className="mx-auto max-w-2xl">
-      <PageHeader title="Add Question" subtitle={`Conversación con ${firstName(contact.name)}`} back />
+    <div className="mx-auto max-w-xl">
+      <PageHeader title="Hacer pregunta" back={`/app/people/${contact.id}`} />
 
-      {/* Paso 1: elegir pregunta */}
-      <section className="animate-fade-up">
-        <p className="label">1. Elige una pregunta</p>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 md:mx-0 md:flex-wrap md:px-0">
-          {[{ id: CUSTOM_TOPIC, label: 'Personalizada', emoji: '✍️', questions: [] }, ...QUESTION_BANK].map((t) => (
-            <button
-              key={t.id}
-              onClick={() => {
-                setTopic(t.id);
-                setQuestion(null);
-              }}
-              className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition ${
-                topic === t.id ? 'border-violet-400 bg-violet-500/25 text-white' : 'border-white/10 bg-white/5 text-violet-200/70'
-              }`}
-            >
-              <span className="mr-1">{t.emoji}</span> {t.label}
-            </button>
-          ))}
+      {/* Con quién estás hablando */}
+      <div className="card mb-5 flex items-center gap-3 p-3 animate-fade-up">
+        <Avatar name={contact.name} category={contact.category} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-display text-lg font-semibold">{contact.name}</p>
+          <CategoryBadge category={contact.category} />
+        </div>
+        <span className="text-xs text-violet-200/60">{total} respuestas</span>
+      </div>
+
+      {savedCount > 0 && (
+        <div key={savedCount} className="mb-4 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100 animate-fade-up">
+          ✓ Respuesta guardada. Escribe la siguiente pregunta.
+        </div>
+      )}
+
+      <section className="space-y-5 animate-fade-up">
+        <div>
+          <label htmlFor="question" className="label">
+            Tu pregunta
+          </label>
+          <div className="relative">
+            <PenLine className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-violet-300/50" />
+            <input
+              ref={questionRef}
+              id="question"
+              className="input pl-11"
+              placeholder={`¿Qué quieres preguntarle a ${firstName(contact.name)}?`}
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              autoFocus
+            />
+          </div>
         </div>
 
-        <div className="mt-3 space-y-2">
-          {isCustom ? (
-            <div className="relative">
-              <PenLine className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-violet-300/50" />
-              <input className="input pl-11" placeholder="Escribe tu propia pregunta" value={custom} onChange={(e) => setCustom(e.target.value)} autoFocus />
-            </div>
-          ) : (
-            currentTopic?.questions.map((q) => {
-              const selected = question === q;
-              return (
-                <button
-                  key={q}
-                  onClick={() => setQuestion(q)}
-                  className={`flex w-full items-start gap-3 rounded-xl border p-3.5 text-left text-[15px] transition ${
-                    selected ? 'border-violet-400 bg-violet-500/20 text-white' : 'border-white/10 bg-white/[0.03] text-violet-100/85 hover:bg-white/5'
-                  }`}
-                >
-                  <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border ${selected ? 'border-violet-300 bg-violet-500' : 'border-white/25'}`}>
-                    {selected && <Check className="h-3 w-3" />}
-                  </span>
-                  <span className="flex-1">{q}</span>
-                  {asked.has(q) && <span className="chip shrink-0 text-[10px]">ya preguntada</span>}
-                </button>
-              );
-            })
-          )}
+        <div>
+          <label htmlFor="answer" className="label">
+            ¿Qué te respondió?
+          </label>
+          <textarea
+            id="answer"
+            className="input min-h-[130px] resize-y"
+            placeholder="Anota lo más importante de su respuesta…"
+            value={answer}
+            onChange={(e) => setAnswer(e.target.value)}
+          />
         </div>
       </section>
 
-      {/* Paso 2: respuesta */}
-      <section className="mt-6 animate-fade-up">
-        <label htmlFor="answer" className="label">
-          2. ¿Qué te respondió?
-        </label>
-        {finalQuestion && <p className="mb-2 text-sm italic text-violet-200/70">“{finalQuestion}”</p>}
-        <textarea
-          id="answer"
-          className="input min-h-[130px] resize-y"
-          placeholder="Anota lo más importante de su respuesta…"
-          value={answer}
-          onChange={(e) => setAnswer(e.target.value)}
-        />
-      </section>
-
-      <div className="sticky bottom-24 z-10 mt-5 md:static">
-        <button onClick={save} disabled={!canSave} className="btn-primary w-full text-base">
+      <div className="sticky bottom-24 z-10 mt-5 space-y-2 md:static">
+        <button onClick={() => save(false)} disabled={!canSave} className="btn-primary w-full text-base">
           <Save className="h-5 w-5" /> Guardar respuesta
         </button>
-        {!canSave && <p className="mt-2 text-center text-xs text-violet-200/50">Elige o escribe una pregunta y anota la respuesta.</p>}
+        <button onClick={() => save(true)} disabled={!canSave} className="btn-secondary w-full bg-night-900/90">
+          <Plus className="h-5 w-5" /> Guardar y hacer otra pregunta
+        </button>
       </div>
     </div>
   );

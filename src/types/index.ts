@@ -1,4 +1,4 @@
-export type CategoryId = 'QA' | 'DEV' | 'SECURITY' | 'OTHER';
+export type CategoryId = 'QA' | 'DEV' | 'SECURITY';
 
 export type ID = string;
 
@@ -19,6 +19,8 @@ export interface NoteEntry {
 export interface Contact {
   id: ID;
   participantId: ID;
+  /** Código del roster del evento (si se registró por código). */
+  code?: string;
   name: string;
   category: CategoryId;
   specialty?: string;

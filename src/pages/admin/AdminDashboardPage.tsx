@@ -174,7 +174,7 @@ function ParticipantsList() {
                 </div>
                 <ChevronRight className="h-5 w-5 text-violet-300/50" />
               </div>
-              <div className="mt-3 grid grid-cols-6 gap-1.5 text-center text-[11px]">
+              <div className="mt-3 grid grid-cols-5 gap-1.5 text-center text-[11px]">
                 {CATEGORIES.map((c) => (
                   <div key={c.id} className={`rounded-lg ${c.bg} py-1.5`}>
                     <p className={`font-bold ${c.text}`}>{s.byCategory[c.id]}</p>

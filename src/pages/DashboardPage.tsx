@@ -1,4 +1,4 @@
-import { Award, ChevronRight, Lock, Plus, Sparkles, Target, Trophy, UserPlus, Zap } from 'lucide-react';
+import { Award, ChevronRight, Hash, Lock, Plus, Sparkles, Target, Trophy, UserPlus, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ContactCard } from '../components/ContactCard';
 import { AchievementIcon, CategoryIcon, MissionIcon } from '../components/icons';
@@ -14,10 +14,8 @@ import { firstName } from '../utils/format';
 export function DashboardPage() {
   const participant = useActiveParticipant()!;
   const { settings } = useDb();
-  const { contacts, answers, missions, achievements } = useParticipantData(participant);
+  const { contacts, answers, missions, achievements, stats } = useParticipantData(participant);
 
-  const total = contacts.length;
-  const countBy = (cat: string) => contacts.filter((c) => c.category === cat).length;
   const answerCount = (id: string) => answers.filter((a) => a.contactId === id).length;
   const doneMissions = new Set(missions.map((m) => m.missionId));
   const unlocked = achievements
@@ -45,65 +43,44 @@ export function DashboardPage() {
         </Link>
       )}
 
-      {/* Categorías: acción principal del dashboard */}
-      <section className="animate-fade-up">
-        <h2 className="font-display text-xl font-bold">¿A quién conociste?</h2>
-        <p className="mb-3 mt-0.5 text-sm text-violet-200/70">Toca una categoría para registrar a alguien.</p>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {CATEGORIES.map((c) => {
-            const n = countBy(c.id);
-            return (
-              <div
-                key={c.id}
-                className={`group relative flex min-h-[150px] flex-col overflow-hidden rounded-2xl border-2 ${c.border} bg-night-800 bg-gradient-to-br ${c.gradient} p-4 transition hover:brightness-125 active:scale-[0.98]`}
-              >
-                {/* Toda la tarjeta agrega una persona de esta categoría */}
-                <Link to={`/app/people/new?category=${c.id}`} className="absolute inset-0 z-0" aria-label={`Agregar persona de ${c.label}`} />
-                <div className="pointer-events-none relative flex items-start justify-between">
-                  <div className={`grid h-12 w-12 place-items-center rounded-xl ${c.bg} ${c.text}`}>
-                    <CategoryIcon category={c.id} className="h-6 w-6" />
-                  </div>
-                  <span className={`grid h-9 w-9 place-items-center rounded-full ${c.bg} ${c.text} ring-1 ring-current/30 transition group-hover:scale-110`}>
-                    <Plus className="h-5 w-5" />
-                  </span>
-                </div>
-                <p className="pointer-events-none relative mt-3 font-display text-xl font-bold">{c.label}</p>
-                <p className={`pointer-events-none relative text-sm font-semibold ${c.text}`}>+ Agregar persona</p>
-                <Link
-                  to={`/app/c/${c.id}`}
-                  className="relative z-10 mt-auto inline-flex w-fit items-center gap-1 pt-3 text-xs text-violet-100/70 underline-offset-2 hover:text-white hover:underline"
-                >
-                  Ver {n} {n === 1 ? 'registrada' : 'registradas'} <ChevronRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Total + distribución */}
-      <section className="card relative overflow-hidden p-5 animate-fade-up">
-        <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-violet-600/25 blur-3xl" />
-        <div className="relative flex items-end justify-between gap-4">
-          <div>
-            <p className="text-sm text-violet-200/70">Personas registradas</p>
-            <p className="font-display text-5xl font-bold leading-none tracking-tight">{total}</p>
+      {/* Acción principal */}
+      <Link
+        to="/app/people/new"
+        className="group relative block overflow-hidden rounded-3xl bg-gradient-to-br from-violet-600 via-fuchsia-600 to-violet-700 p-6 shadow-2xl shadow-violet-900/50 transition active:scale-[0.98] animate-fade-up"
+      >
+        <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-white/15 blur-2xl" />
+        <div className="absolute -bottom-10 left-10 h-32 w-32 rounded-full bg-fuchsia-300/20 blur-2xl" />
+        <div className="relative flex items-center gap-4">
+          <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/20 ring-1 ring-white/30 transition group-hover:scale-105">
+            <UserPlus className="h-8 w-8 text-white" />
           </div>
-          <Link to="/app/people/new" className="btn-primary px-4">
-            <UserPlus className="h-5 w-5" /> <span className="hidden sm:inline">Registrar</span>
-          </Link>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-2xl font-bold leading-tight text-white">Registrar persona</p>
+            <p className="mt-1 flex items-center gap-1 text-sm text-white/85">
+              <Hash className="h-4 w-4" /> Solo necesitas su código
+            </p>
+          </div>
+          <ChevronRight className="h-7 w-7 shrink-0 text-white/80 transition group-hover:translate-x-1" />
         </div>
-        <div className="relative mt-5 flex h-2.5 overflow-hidden rounded-full bg-white/10">
-          {total > 0 &&
-            CATEGORIES.map((c) => (
-              <div key={c.id} style={{ width: `${(countBy(c.id) / total) * 100}%`, background: c.hex }} className="transition-all duration-500" />
-            ))}
+      </Link>
+
+      {/* Conteo por categoría */}
+      <section className="animate-fade-up">
+        <div className="mb-3 flex items-end justify-between">
+          <h2 className="section-title">Tus registros</h2>
+          <p className="text-sm text-violet-200/70">
+            Total <b className="font-display text-lg text-white">{contacts.length}</b>
+          </p>
         </div>
-        <div className="relative mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-violet-100/70">
+        <div className="grid grid-cols-3 gap-3">
           {CATEGORIES.map((c) => (
-            <span key={c.id} className="inline-flex items-center gap-1.5">
-              <span className={`h-2 w-2 rounded-full ${c.dot}`} /> {c.label} <b className="text-white">{countBy(c.id)}</b>
-            </span>
+            <Link key={c.id} to={`/app/c/${c.id}`} className={`card card-hover flex flex-col items-center bg-gradient-to-br ${c.gradient} px-2 py-4 text-center`}>
+              <div className={`grid h-10 w-10 place-items-center rounded-xl ${c.bg} ${c.text}`}>
+                <CategoryIcon category={c.id} className="h-5 w-5" />
+              </div>
+              <p className="mt-2 font-display text-3xl font-bold leading-none">{stats.byCategory[c.id]}</p>
+              <p className={`mt-1 text-xs font-semibold ${c.text}`}>{c.label}</p>
+            </Link>
           ))}
         </div>
       </section>
@@ -178,17 +155,17 @@ export function DashboardPage() {
       <section>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="section-title">Últimas personas</h2>
-          {total > 0 && (
+          {contacts.length > 0 && (
             <Link to="/app/people" className="text-sm text-violet-300 hover:text-violet-200">
               Ver todas
             </Link>
           )}
         </div>
-        {total === 0 ? (
+        {contacts.length === 0 ? (
           <EmptyState
             icon={<UserPlus className="h-7 w-7" />}
             title="Aún no registras a nadie"
-            text="Cuando conozcas a alguien, regístralo en segundos. Las respuestas las puedes completar después."
+            text="Cuando conozcas a alguien, pídele su código y regístralo en segundos."
             action={
               <Link to="/app/people/new" className="btn-primary">
                 <Plus className="h-5 w-5" /> Registrar persona

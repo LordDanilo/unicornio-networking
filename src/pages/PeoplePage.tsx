@@ -19,7 +19,7 @@ export function PeoplePage() {
   const list = contacts.filter(
     (c) =>
       (filter === 'ALL' || c.category === filter) &&
-      (!q || normalize([c.name, c.specialty, c.company, ...c.technologies].filter(Boolean).join(' ')).includes(q)),
+      (!q || normalize([c.code, c.name, c.specialty, c.company, ...c.technologies].filter(Boolean).join(' ')).includes(q)),
   );
 
   return (
@@ -38,7 +38,7 @@ export function PeoplePage() {
         <div className="mb-4 space-y-3">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-violet-300/50" />
-            <input className="input pl-11" placeholder="Buscar por nombre, empresa o tecnología" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input className="input pl-11" placeholder="Buscar por nombre o código" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
             {[{ id: 'ALL' as const, label: 'Todas' }, ...CATEGORIES].map((c) => (

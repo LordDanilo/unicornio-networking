@@ -1,48 +1,39 @@
-import type { CategoryId, Contact, ID } from '../types';
+import { findByCode, normalizeCode } from '../data/roster';
+import type { Contact, ID } from '../types';
 import { createId, nowIso } from '../utils/id';
 import { evaluateAchievements } from './achievements';
 import * as db from './db';
-import { contactKey } from './stats';
 
-export interface ContactInput {
-  name: string;
-  category: CategoryId;
-  specialty?: string;
-  company?: string;
-  technologies?: string[];
-  linkedin?: string;
-  notes?: string;
-}
-
-function clean(input: ContactInput) {
-  const opt = (v?: string) => (v && v.trim() ? v.trim() : undefined);
-  return {
-    name: input.name.trim(),
-    category: input.category,
-    specialty: opt(input.specialty),
-    company: opt(input.company),
-    technologies: input.technologies ?? [],
-    linkedin: opt(input.linkedin),
-    notes: opt(input.notes),
-  };
-}
-
-export function addContact(participantId: ID, input: ContactInput): Contact {
+/**
+ * Registra a una persona del roster por su código.
+ * Devuelve undefined si el código no existe.
+ */
+export function addContactByCode(participantId: ID, rawCode: string): Contact | undefined {
+  const entry = findByCode(rawCode);
+  if (!entry) return undefined;
   const now = nowIso();
-  const contact: Contact = { id: createId(), participantId, ...clean(input), noteEntries: [], createdAt: now, updatedAt: now };
+  const contact: Contact = {
+    id: createId(),
+    participantId,
+    code: normalizeCode(entry.code),
+    name: entry.name,
+    category: entry.category,
+    specialty: entry.specialty,
+    technologies: [],
+    noteEntries: [],
+    createdAt: now,
+    updatedAt: now,
+  };
   db.update((s) => ({ ...s, contacts: [...s.contacts, contact] }));
   evaluateAchievements(participantId);
   return contact;
 }
 
-export function updateContact(id: ID, input: ContactInput): void {
-  const existing = getContact(id);
-  if (!existing) return;
-  db.update((s) => ({
-    ...s,
-    contacts: s.contacts.map((c) => (c.id === id ? { ...c, ...clean(input), updatedAt: nowIso() } : c)),
-  }));
-  evaluateAchievements(existing.participantId);
+/** Contacto ya registrado por este participante con ese código. */
+export function findContactByCode(participantId: ID, rawCode: string): Contact | undefined {
+  const code = normalizeCode(rawCode);
+  if (!code) return undefined;
+  return db.getSnapshot().contacts.find((c) => c.participantId === participantId && c.code === code);
 }
 
 /** Elimina el contacto y todo lo asociado (respuestas y vínculos de misiones). */
@@ -74,16 +65,4 @@ export function deleteNoteEntry(contactId: ID, noteId: ID): void {
       c.id === contactId ? { ...c, noteEntries: c.noteEntries.filter((n) => n.id !== noteId) } : c,
     ),
   }));
-}
-
-export function getContact(id: ID): Contact | undefined {
-  return db.getSnapshot().contacts.find((c) => c.id === id);
-}
-
-/** Busca un contacto ya registrado por el mismo participante con mismo nombre y categoría. */
-export function findDuplicate(participantId: ID, name: string, category: CategoryId, ignoreId?: ID): Contact | undefined {
-  const key = contactKey({ name, category });
-  return db
-    .getSnapshot()
-    .contacts.find((c) => c.participantId === participantId && c.id !== ignoreId && contactKey(c) === key);
 }

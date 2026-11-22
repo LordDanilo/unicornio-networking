@@ -1,8 +1,7 @@
-import { Building2, CalendarDays, Check, Linkedin, MessageSquarePlus, NotebookPen, Pencil, Send, Trash2, X } from 'lucide-react';
+import { Building2, CalendarDays, Check, Hash, Linkedin, MessageSquarePlus, NotebookPen, Send, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Avatar, CategoryBadge, PageHeader } from '../components/ui';
-import { topicLabel } from '../data/questions';
 import { useDb } from '../hooks/useDb';
 import { useActiveParticipant } from '../hooks/useSession';
 import { deleteAnswer, updateAnswer } from '../services/answers';
@@ -45,9 +44,6 @@ export function ContactDetailPage() {
         back
         action={
           <div className="flex gap-2">
-            <Link to={`/app/people/${contact.id}/edit`} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-violet-100 hover:bg-white/10" aria-label="Editar">
-              <Pencil className="h-4 w-4" />
-            </Link>
             <button onClick={remove} className="grid h-10 w-10 place-items-center rounded-xl border border-rose-400/20 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20" aria-label="Eliminar">
               <Trash2 className="h-4 w-4" />
             </button>
@@ -57,7 +53,7 @@ export function ContactDetailPage() {
 
       {isNew && (
         <div className="mb-4 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100 animate-fade-up">
-          ✓ ¡Registrado! Puedes agregar preguntas ahora o más tarde.
+          ✓ ¡Registrado! Puedes agregar preguntas cuando quieras.
         </div>
       )}
 
@@ -75,6 +71,11 @@ export function ContactDetailPage() {
         </div>
 
         <dl className="mt-5 space-y-2.5 text-sm">
+          {contact.code && (
+            <div className="flex items-center gap-2.5 text-violet-100/80">
+              <Hash className="h-4 w-4 text-violet-300/70" /> Código {contact.code}
+            </div>
+          )}
           {contact.company && (
             <div className="flex items-center gap-2.5 text-violet-100/80">
               <Building2 className="h-4 w-4 text-violet-300/70" /> {contact.company}
@@ -108,11 +109,11 @@ export function ContactDetailPage() {
           <span className="text-sm text-violet-300/60">{answers.length} respuestas</span>
         </div>
         <Link to={`/app/people/${contact.id}/ask`} className="btn-primary mb-3 w-full">
-          <MessageSquarePlus className="h-5 w-5" /> Add Question
+          <MessageSquarePlus className="h-5 w-5" /> Hacer pregunta
         </Link>
         {answers.length === 0 ? (
           <p className="card px-4 py-6 text-center text-sm text-violet-200/60">
-            Elige una pregunta del banco y anota lo que {contact.name.split(' ')[0]} te comparta.
+            Hazle una pregunta y anota lo que {contact.name.split(' ')[0]} te comparta.
           </p>
         ) : (
           <div className="space-y-3">
@@ -170,8 +171,7 @@ function AnswerCard({ answer }: { answer: Answer }) {
   return (
     <article className="card relative overflow-hidden p-4">
       <div className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-violet-400 to-fuchsia-500" />
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="chip">{topicLabel(answer.topic)}</span>
+      <div className="mb-1 flex items-center justify-end gap-2">
         <time className="text-xs text-violet-300/50">{formatDateTime(answer.createdAt)}</time>
       </div>
       <h3 className="font-display font-semibold leading-snug text-violet-100">{answer.question}</h3>

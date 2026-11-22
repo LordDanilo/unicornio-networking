@@ -20,23 +20,23 @@ export function exportParticipants(db: Database) {
       .filter((a) => a.participantId === p.id)
       .map((a) => getAchievement(a.achievementId)?.name ?? a.achievementId)
       .join(' | ');
-    return [p.id, p.name, p.createdAt, p.isDemo ? 'sí' : 'no', s.totalContacts, s.byCategory.QA, s.byCategory.DEV, s.byCategory.SECURITY, s.byCategory.OTHER, s.totalAnswers, s.contactsWithAnswers, s.missionsCompleted, missions, s.achievementsUnlocked, achievements];
+    return [p.id, p.name, p.createdAt, p.isDemo ? 'sí' : 'no', s.totalContacts, s.byCategory.QA, s.byCategory.DEV, s.byCategory.SECURITY, s.totalAnswers, s.contactsWithAnswers, s.missionsCompleted, missions, s.achievementsUnlocked, achievements];
   });
   downloadCsv(
     `participantes-${stamp()}.csv`,
-    toCsv(['id', 'nombre', 'creado', 'demo', 'personas', 'qa', 'dev', 'seguridad', 'otro', 'respuestas', 'personas_con_respuesta', 'misiones', 'misiones_detalle', 'logros', 'logros_detalle'], rows),
+    toCsv(['id', 'nombre', 'creado', 'demo', 'personas', 'qa', 'dev', 'seguridad', 'respuestas', 'personas_con_respuesta', 'misiones', 'misiones_detalle', 'logros', 'logros_detalle'], rows),
   );
 }
 
 export function exportContacts(db: Database) {
   const names = new Map(db.participants.map((p) => [p.id, p.name]));
   const rows = db.contacts.map((c) => [
-    c.id, names.get(c.participantId) ?? '', c.participantId, c.name, getCategory(c.category).label, c.specialty, c.company,
+    c.id, names.get(c.participantId) ?? '', c.participantId, c.code, c.name, getCategory(c.category).label, c.specialty, c.company,
     c.technologies.join(' | '), c.linkedin, [c.notes, ...c.noteEntries.map((n) => n.text)].filter(Boolean).join(' | '), c.createdAt,
   ]);
   downloadCsv(
     `personas-${stamp()}.csv`,
-    toCsv(['id', 'participante', 'participante_id', 'nombre', 'categoria', 'especialidad', 'empresa', 'tecnologias', 'linkedin', 'notas', 'creado'], rows),
+    toCsv(['id', 'participante', 'participante_id', 'codigo', 'nombre', 'categoria', 'especialidad', 'empresa', 'tecnologias', 'linkedin', 'notas', 'creado'], rows),
   );
 }
 
@@ -56,7 +56,6 @@ export function exportGlobalStats(db: Database) {
     ['Personas QA', g.byCategory.QA],
     ['Personas DEV', g.byCategory.DEV],
     ['Personas Seguridad', g.byCategory.SECURITY],
-    ['Personas Otro', g.byCategory.OTHER],
     ['Misiones completadas', g.missionsCompleted],
     ['Logros desbloqueados', g.achievementsUnlocked],
   ];

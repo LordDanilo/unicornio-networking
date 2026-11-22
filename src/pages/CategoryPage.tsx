@@ -31,8 +31,8 @@ export function CategoryPage() {
           </div>
         </div>
         <p className="mt-4 text-sm text-violet-100/70">{meta.description}</p>
-        <Link to={`/app/people/new?category=${category}`} className="btn-primary mt-5 w-full sm:w-auto">
-          <Plus className="h-5 w-5" /> Agregar persona de {meta.label}
+        <Link to="/app/people/new" className="btn-primary mt-5 w-full sm:w-auto">
+          <Plus className="h-5 w-5" /> Registrar persona
         </Link>
       </section>
 

@@ -18,13 +18,11 @@ const SPECIALTY: Record<CategoryId, string[]> = {
   QA: ['QA Automation', 'Manual Tester', 'Performance Engineer'],
   DEV: ['Frontend Developer', 'Backend Developer', 'Full Stack', 'Mobile Developer'],
   SECURITY: ['Pentester', 'AppSec Engineer', 'SOC Analyst'],
-  OTHER: ['UX/UI Designer', 'Product Manager', 'Scrum Master', 'Data Analyst'],
 };
 const TECH: Record<CategoryId, string[]> = {
   QA: ['Cypress', 'Playwright', 'Selenium', 'JMeter', 'Postman'],
   DEV: ['React', 'Node.js', 'Python', 'Go', 'Flutter', 'TypeScript'],
   SECURITY: ['Burp Suite', 'Kali Linux', 'Wireshark', 'OWASP ZAP'],
-  OTHER: ['Figma', 'Jira', 'Notion', 'Power BI'],
 };
 const SAMPLE_ANSWERS = [
   'Quiere dominar IA aplicada a testing.',

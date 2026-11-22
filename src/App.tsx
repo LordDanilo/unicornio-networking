@@ -8,7 +8,7 @@ import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 import { AdminParticipantPage } from './pages/admin/AdminParticipantPage';
 import { CategoryPage } from './pages/CategoryPage';
 import { ContactDetailPage } from './pages/ContactDetailPage';
-import { ContactFormPage } from './pages/ContactFormPage';
+import { RegisterPage } from './pages/RegisterPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { MissionsPage } from './pages/MissionsPage';
 import { PeoplePage } from './pages/PeoplePage';
@@ -25,9 +25,8 @@ export default function App() {
           <Route index element={<DashboardPage />} />
           <Route path="c/:category" element={<CategoryPage />} />
           <Route path="people" element={<PeoplePage />} />
-          <Route path="people/new" element={<ContactFormPage />} />
+          <Route path="people/new" element={<RegisterPage />} />
           <Route path="people/:id" element={<ContactDetailPage />} />
-          <Route path="people/:id/edit" element={<ContactFormPage />} />
           <Route path="people/:id/ask" element={<AddAnswerPage />} />
           <Route path="missions" element={<MissionsPage />} />
           <Route path="achievements" element={<AchievementsPage />} />

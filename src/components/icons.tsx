@@ -9,7 +9,6 @@ import {
   MessageCircle,
   MessagesSquare,
   Orbit,
-  Palette,
   Rocket,
   Scale,
   ShieldCheck,
@@ -25,7 +24,6 @@ const CATEGORY_ICONS: Record<CategoryId, LucideIcon> = {
   QA: Bug,
   DEV: Code2,
   SECURITY: ShieldCheck,
-  OTHER: Palette,
 };
 
 const MISSION_ICONS: Record<MissionId, LucideIcon> = {

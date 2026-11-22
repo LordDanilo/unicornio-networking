@@ -81,22 +81,13 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     check: (s) => s.byCategory.SECURITY >= 5,
   },
   {
-    id: 'beyond-borders',
-    name: 'Beyond Borders',
-    description: 'Registraste a cinco personas de Otro.',
-    group: 'EXPLORACIÓN',
-    icon: 'Globe2',
-    secret: false,
-    check: (s) => s.byCategory.OTHER >= 5,
-  },
-  {
     id: 'multiverse',
     name: 'Multiverse',
     description: 'Registraste al menos una persona de cada categoría.',
     group: 'EXPLORACIÓN',
     icon: 'Orbit',
     secret: false,
-    check: (s) => s.categoriesCovered >= 4,
+    check: (s) => s.categoriesCovered >= 3,
   },
   // CONVERSACIÓN
   {
@@ -134,8 +125,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     group: 'SECRETO',
     icon: 'Scale',
     secret: true,
-    check: (s) =>
-      s.byCategory.QA >= 5 && s.byCategory.DEV >= 5 && s.byCategory.SECURITY >= 5 && s.byCategory.OTHER >= 5,
+    check: (s) => s.byCategory.QA >= 5 && s.byCategory.DEV >= 5 && s.byCategory.SECURITY >= 5,
   },
   {
     id: 'the-unicorn',
@@ -145,7 +135,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     icon: 'Crown',
     secret: true,
     // Objetivos básicos: 3 misiones, 5+ personas, todas las categorías y al menos 1 respuesta.
-    check: (s) => s.missionsCompleted >= 3 && s.totalContacts >= 5 && s.categoriesCovered >= 4 && s.totalAnswers >= 1,
+    check: (s) => s.missionsCompleted >= 3 && s.totalContacts >= 5 && s.categoriesCovered >= 3 && s.totalAnswers >= 1,
   },
 ];
 

@@ -47,25 +47,12 @@ export const CATEGORIES: CategoryMeta[] = [
     dot: 'bg-rose-400',
     hex: '#fb7185',
   },
-  {
-    id: 'OTHER',
-    label: 'Otro',
-    description: 'UX/UI, diseño, producto, negocios, gestión de proyectos y cualquier otra especialidad.',
-    gradient: 'from-amber-500/25 via-orange-500/10 to-transparent',
-    text: 'text-amber-300',
-    border: 'border-amber-400/30',
-    bg: 'bg-amber-500/15',
-    dot: 'bg-amber-400',
-    hex: '#fbbf24',
-  },
 ];
 
 export const CATEGORY_IDS: CategoryId[] = CATEGORIES.map((c) => c.id);
 
-export const OTHER_SPECIALTY_SUGGESTIONS = ['UX/UI', 'Diseño', 'Producto', 'Negocios', 'Project Management', 'Data'];
-
 export function getCategory(id: CategoryId): CategoryMeta {
-  return CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[3];
+  return CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[0];
 }
 
 export function isCategoryId(value: string | undefined): value is CategoryId {

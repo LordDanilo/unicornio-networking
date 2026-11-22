@@ -5,16 +5,18 @@
  *  - Los duplicados del mismo participante (mismo nombre normalizado + categoría) cuentan una vez.
  *  - Las respuestas vacías no cuentan; respuestas idénticas a la misma persona cuentan una vez.
  */
-import { CATEGORY_IDS } from '../data/categories';
+import { CATEGORY_IDS, isCategoryId } from '../data/categories';
 import type { Answer, CategoryId, Contact, Database, ID, ParticipantStats } from '../types';
 import { normalize } from '../utils/format';
 
-export function contactKey(c: Pick<Contact, 'name' | 'category'>): string {
-  return `${normalize(c.name)}|${c.category}`;
+/** Identidad de un contacto: su código del roster, o nombre + categoría si no tiene código. */
+export function contactKey(c: Pick<Contact, 'name' | 'category' | 'code'>): string {
+  return c.code ? `code:${c.code}` : `${normalize(c.name)}|${c.category}`;
 }
 
+/** Contactos del participante (ignora registros antiguos de categorías que ya no existen). */
 export function contactsOf(db: Database, participantId: ID): Contact[] {
-  return db.contacts.filter((c) => c.participantId === participantId);
+  return db.contacts.filter((c) => c.participantId === participantId && isCategoryId(c.category));
 }
 
 export function answersOf(db: Database, participantId: ID): Answer[] {
@@ -51,7 +53,7 @@ export function validAnswers(db: Database, participantId: ID): { answer: Answer;
 }
 
 export function emptyByCategory(): Record<CategoryId, number> {
-  return { QA: 0, DEV: 0, SECURITY: 0, OTHER: 0 };
+  return { QA: 0, DEV: 0, SECURITY: 0 };
 }
 
 export function computeStats(db: Database, participantId: ID): ParticipantStats {
