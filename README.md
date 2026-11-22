@@ -82,7 +82,8 @@ Reinicia `npm run dev` después de cambiarla.
 2. Se crea un participante con **id interno único** (el nombre no es el identificador; dos “María” no se mezclan).
 3. La app recuerda la sesión en ese navegador. Desde el avatar (móvil) o la barra lateral (desktop) → **Cambiar participante** para cerrar la sesión local y que otra persona use el mismo dispositivo. En la pantalla de bienvenida aparece “Continuar como…” para retomar una sesión anterior.
 4. **Registrar persona** (botón grande del inicio o `+` central): se escribe **solo el código** de la persona. Su nombre y área (QA, DEV o Seguridad) aparecen automáticamente y al confirmar se pasa directo a hacer preguntas. Si ya estaba registrada, lleva a seguir preguntándole.
-5. **Hacer pregunta**: el participante escribe su propia pregunta y la respuesta. “Guardar y hacer otra pregunta” permite encadenar varias. En la ficha también se puede eliminar a la persona y agregar notas.
+5. **Hacer pregunta**: el participante escribe su propia pregunta (o la **dicta por voz** con “Dictar pregunta por voz”) y la respuesta. “Guardar y hacer otra pregunta” permite encadenar varias. En la ficha también se puede eliminar a la persona y agregar notas.
+   - El dictado usa el reconocimiento de voz del navegador (Web Speech API): gratis, sin claves. Funciona en Chrome (Android/escritorio), Edge y Safari (iPhone); necesita HTTPS (GitHub Pages) o localhost, permiso de micrófono y conexión a internet. En Firefox el botón no aparece.
 
 ### Lista de personas del evento (códigos)
 Las personas registrables están en [`src/data/roster.ts`](src/data/roster.ts):
@@ -96,7 +97,7 @@ Las personas registrables están en [`src/data/roster.ts`](src/data/roster.ts):
 
 Para agregar más, añade una línea `{ code: '05', name: '...', category: 'QA' | 'DEV' | 'SECURITY' }`, haz commit y push: GitHub Pages se vuelve a desplegar solo. Escribir “1” equivale a “01”.
 6. **Misiones**: tres misiones, se marcan como completadas y opcionalmente se asocian a una persona.
-7. **Logros**: se desbloquean automáticamente con una animación. Los secretos no aparecen en la lista hasta descubrirse.
+7. **Logros**: se desbloquean automáticamente, sin ventanas emergentes. Una burbuja roja con el número de logros nuevos aparece en “Logros” (como los mensajes sin leer) y se limpia al abrir la sección, donde los nuevos se marcan como “Nuevo”. Los secretos no aparecen en la lista hasta descubrirse.
 
 ### Administrador
 1. Enlace discreto **Admin Access** en el footer → contraseña.

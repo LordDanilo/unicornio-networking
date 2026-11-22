@@ -44,3 +44,22 @@ export function evaluateAchievements(participantId: ID, options: { silent?: bool
 export function unlockedFor(state: Database, participantId: ID) {
   return state.achievements.filter((a) => a.participantId === participantId);
 }
+
+/** Ids de logros desbloqueados que el participante todavía no ha visto. */
+export function unseenAchievementIds(state: Database, participantId: ID): string[] {
+  const seen = new Set(state.participants.find((p) => p.id === participantId)?.seenAchievementIds ?? []);
+  return unlockedFor(state, participantId)
+    .map((a) => a.achievementId)
+    .filter((id) => !seen.has(id));
+}
+
+/** Marca todos los logros actuales como vistos (al abrir la sección Logros). */
+export function markAchievementsSeen(participantId: ID): void {
+  const state = db.getSnapshot();
+  if (unseenAchievementIds(state, participantId).length === 0) return;
+  const all = unlockedFor(state, participantId).map((a) => a.achievementId);
+  db.update((s) => ({
+    ...s,
+    participants: s.participants.map((p) => (p.id === participantId ? { ...p, seenAchievementIds: all } : p)),
+  }));
+}

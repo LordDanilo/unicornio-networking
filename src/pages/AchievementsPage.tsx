@@ -1,16 +1,29 @@
 import { HelpCircle, Lock } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { AchievementIcon } from '../components/icons';
 import { PageHeader } from '../components/ui';
 import { ACHIEVEMENTS, type AchievementGroup } from '../data/achievements';
+import { useDb } from '../hooks/useDb';
 import { useParticipantData } from '../hooks/useParticipantData';
 import { useActiveParticipant } from '../hooks/useSession';
+import { markAchievementsSeen, unseenAchievementIds } from '../services/achievements';
 import { formatDateTime } from '../utils/format';
 
 const GROUPS: AchievementGroup[] = ['PRIMEROS PASOS', 'EXPLORACIÓN', 'CONVERSACIÓN'];
 
+function NewTag() {
+  return <span className="ml-2 rounded-full bg-rose-500 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-white">Nuevo</span>;
+}
+
 export function AchievementsPage() {
   const participant = useActiveParticipant()!;
+  const state = useDb();
   const { achievements } = useParticipantData(participant);
+  // Se recuerdan los "nuevos" de esta visita antes de marcarlos como vistos (eso apaga la burbuja roja).
+  const [fresh] = useState(() => new Set(unseenAchievementIds(state, participant.id)));
+  useEffect(() => {
+    markAchievementsSeen(participant.id);
+  }, [participant.id, achievements.length]);
   const unlockedAt = new Map(achievements.map((a) => [a.achievementId, a.unlockedAt]));
   const publicList = ACHIEVEMENTS.filter((a) => !a.secret);
   // Los secretos solo aparecen una vez descubiertos.
@@ -31,7 +44,10 @@ export function AchievementsPage() {
                   <AchievementIcon icon={a.icon} className="h-6 w-6" />
                 </div>
                 <div className="min-w-0">
-                  <p className="font-display font-semibold">{a.name}</p>
+                  <p className="font-display font-semibold">
+                    {a.name}
+                    {fresh.has(a.id) && <NewTag />}
+                  </p>
                   <p className="text-sm text-violet-100/70">{a.description}</p>
                   <p className="mt-1 text-xs text-fuchsia-200/60">{formatDateTime(unlockedAt.get(a.id)!)}</p>
                 </div>
@@ -55,7 +71,10 @@ export function AchievementsPage() {
                       {at ? <AchievementIcon icon={a.icon} className="h-6 w-6" /> : <Lock className="h-5 w-5" />}
                     </div>
                     <div className="min-w-0">
-                      <p className="font-display font-semibold">{a.name}</p>
+                      <p className="font-display font-semibold">
+                        {a.name}
+                        {fresh.has(a.id) && <NewTag />}
+                      </p>
                       <p className="text-sm text-violet-100/65">{a.description.replace('Registraste', 'Registra').replace('Documentaste', 'Documenta')}</p>
                       {at && <p className="mt-1 text-xs text-violet-300/60">{formatDateTime(at)}</p>}
                     </div>

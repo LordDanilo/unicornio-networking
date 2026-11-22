@@ -8,6 +8,8 @@ export interface Participant {
   createdAt: string;
   /** Marca los registros creados por el generador de datos demo. */
   isDemo?: boolean;
+  /** Logros que el participante ya vio (para la burbuja de "nuevos"). */
+  seenAchievementIds?: string[];
 }
 
 export interface NoteEntry {

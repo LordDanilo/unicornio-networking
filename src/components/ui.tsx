@@ -68,6 +68,18 @@ export function EmptyState({ icon, title, text, action }: { icon: ReactNode; tit
   );
 }
 
+/** Burbuja roja con número (estilo "mensajes nuevos"). */
+export function CountBadge({ count, className = '' }: { count: number; className?: string }) {
+  return (
+    <span
+      className={`grid h-5 min-w-[20px] place-items-center rounded-full bg-rose-500 px-1.5 text-[11px] font-bold leading-none text-white shadow-md shadow-rose-900/50 ring-2 ring-night-900 animate-pop-in ${className}`}
+      aria-label={`${count} nuevos`}
+    >
+      {count > 9 ? '9+' : count}
+    </span>
+  );
+}
+
 export function ProgressBar({ value, max, className = '' }: { value: number; max: number; className?: string }) {
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
   return (

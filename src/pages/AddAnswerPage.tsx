@@ -1,10 +1,11 @@
-import { PenLine, Plus, Save } from 'lucide-react';
+import { Mic, MicOff, PenLine, Plus, Save, Square } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Avatar, CategoryBadge, PageHeader } from '../components/ui';
 import { CUSTOM_TOPIC } from '../data/questions';
 import { useDb } from '../hooks/useDb';
 import { useActiveParticipant } from '../hooks/useSession';
+import { useSpeechToText } from '../hooks/useSpeechToText';
 import { addAnswer } from '../services/answers';
 import { firstName } from '../utils/format';
 
@@ -15,9 +16,16 @@ export function AddAnswerPage() {
   const participant = useActiveParticipant()!;
   const state = useDb();
   const contact = state.contacts.find((c) => c.id === id);
-  const questionRef = useRef<HTMLInputElement>(null);
+  const questionRef = useRef<HTMLTextAreaElement>(null);
 
   const [question, setQuestion] = useState('');
+  // Cada frase reconocida se agrega al final de la pregunta.
+  const dictation = useSpeechToText((text) =>
+    setQuestion((prev) => {
+      const piece = prev.trim() ? text : text.charAt(0).toUpperCase() + text.slice(1);
+      return prev.trim() ? `${prev.trimEnd()} ${piece}` : piece;
+    }),
+  );
   const [answer, setAnswer] = useState('');
   const [savedCount, setSavedCount] = useState(0);
 
@@ -28,6 +36,7 @@ export function AddAnswerPage() {
 
   const save = (another: boolean) => {
     if (!canSave) return;
+    dictation.stop();
     addAnswer(participant.id, contact.id, { question, answer, topic: CUSTOM_TOPIC });
     if (another) {
       setQuestion('');
@@ -65,17 +74,51 @@ export function AddAnswerPage() {
             Tu pregunta
           </label>
           <div className="relative">
-            <PenLine className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-violet-300/50" />
-            <input
+            <PenLine className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-violet-300/50" />
+            <textarea
               ref={questionRef}
               id="question"
-              className="input pl-11"
+              rows={2}
+              className={`input min-h-[76px] resize-y pl-11 ${dictation.listening ? 'border-rose-400/70 ring-2 ring-rose-500/30' : ''}`}
               placeholder={`¿Qué quieres preguntarle a ${firstName(contact.name)}?`}
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              autoFocus
             />
           </div>
+
+          {/* Dictado por voz */}
+          {dictation.supported ? (
+            <div className="mt-2">
+              <button
+                type="button"
+                onClick={dictation.toggle}
+                className={`btn w-full ${
+                  dictation.listening ? 'border border-rose-400/50 bg-rose-500/20 text-rose-100' : 'border border-white/15 bg-white/5 text-violet-100 hover:bg-white/10'
+                }`}
+              >
+                {dictation.listening ? (
+                  <>
+                    <span className="relative flex h-3 w-3">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-75" />
+                      <span className="relative inline-flex h-3 w-3 rounded-full bg-rose-500" />
+                    </span>
+                    Escuchando… toca para detener
+                    <Square className="h-4 w-4 fill-current" />
+                  </>
+                ) : (
+                  <>
+                    <Mic className="h-5 w-5" /> Dictar pregunta por voz
+                  </>
+                )}
+              </button>
+              {dictation.listening && dictation.interim && <p className="mt-2 px-1 text-sm italic text-violet-200/70">“{dictation.interim}”</p>}
+              {dictation.error && <p className="mt-2 px-1 text-sm text-rose-300">{dictation.error}</p>}
+            </div>
+          ) : (
+            <p className="mt-2 flex items-center gap-1.5 px-1 text-xs text-violet-200/45">
+              <MicOff className="h-3.5 w-3.5" /> Este navegador no permite dictado por voz (usa Chrome o Safari).
+            </p>
+          )}
         </div>
 
         <div>

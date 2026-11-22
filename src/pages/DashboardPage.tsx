@@ -2,7 +2,8 @@ import { Award, ChevronRight, Hash, Lock, Plus, Sparkles, Target, Trophy, UserPl
 import { Link } from 'react-router-dom';
 import { ContactCard } from '../components/ContactCard';
 import { AchievementIcon, CategoryIcon, MissionIcon } from '../components/icons';
-import { EmptyState, ProgressBar } from '../components/ui';
+import { CountBadge, EmptyState, ProgressBar } from '../components/ui';
+import { unseenAchievementIds } from '../services/achievements';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { CATEGORIES } from '../data/categories';
 import { MISSIONS } from '../data/missions';
@@ -13,8 +14,10 @@ import { firstName } from '../utils/format';
 
 export function DashboardPage() {
   const participant = useActiveParticipant()!;
-  const { settings } = useDb();
+  const state = useDb();
+  const { settings } = state;
   const { contacts, answers, missions, achievements, stats } = useParticipantData(participant);
+  const newCount = unseenAchievementIds(state, participant.id).length;
 
   const answerCount = (id: string) => answers.filter((a) => a.contactId === id).length;
   const doneMissions = new Set(missions.map((m) => m.missionId));
@@ -122,7 +125,9 @@ export function DashboardPage() {
         {/* Logros */}
         <section>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="section-title">Logros obtenidos</h2>
+            <h2 className="flex items-center gap-2 section-title">
+              Logros obtenidos {newCount > 0 && <CountBadge count={newCount} />}
+            </h2>
             <Link to="/app/achievements" className="text-sm text-violet-300 hover:text-violet-200">
               Ver todos
             </Link>

@@ -1,12 +1,12 @@
 import { Home, LogOut, Plus, Target, Trophy, Users, Award } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { AchievementToast } from '../components/AchievementToast';
 import { Logo } from '../components/Logo';
 import { Starfield } from '../components/Starfield';
-import { Avatar } from '../components/ui';
+import { Avatar, CountBadge } from '../components/ui';
 import { useDb } from '../hooks/useDb';
 import { useActiveParticipant } from '../hooks/useSession';
+import { unseenAchievementIds } from '../services/achievements';
 import { endParticipantSession } from '../services/participants';
 
 const NAV = [
@@ -18,7 +18,8 @@ const NAV = [
 
 export function ParticipantLayout() {
   const participant = useActiveParticipant();
-  const { settings } = useDb();
+  const state = useDb();
+  const { settings } = state;
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -32,6 +33,9 @@ export function ParticipantLayout() {
   };
 
   const nav = settings.rankingsRevealed ? [...NAV, { to: '/app/results', label: 'Resultados', icon: Trophy, end: false }] : NAV;
+  // Burbuja roja: logros desbloqueados que aún no se han visto.
+  const newAchievements = unseenAchievementIds(state, participant.id).length;
+  const badgeFor = (to: string) => (to === '/app/achievements' ? newAchievements : 0);
 
   return (
     <div className="min-h-screen md:flex">
@@ -57,7 +61,8 @@ export function ParticipantLayout() {
                 }`
               }
             >
-              <Icon className="h-5 w-5" /> {label}
+              <Icon className="h-5 w-5" /> <span className="flex-1">{label}</span>
+              {badgeFor(to) > 0 && <CountBadge count={badgeFor(to)} />}
             </NavLink>
           ))}
         </nav>
@@ -114,7 +119,7 @@ export function ParticipantLayout() {
       <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-night-900/90 backdrop-blur-lg md:hidden">
         <div className="relative mx-auto grid max-w-md grid-cols-5 items-end px-2 pt-1.5">
           {NAV.slice(0, 2).map((item) => (
-            <BottomItem key={item.to} {...item} />
+            <BottomItem key={item.to} {...item} badge={badgeFor(item.to)} />
           ))}
           <div className="flex justify-center">
             <Link
@@ -126,17 +131,15 @@ export function ParticipantLayout() {
             </Link>
           </div>
           {NAV.slice(2).map((item) => (
-            <BottomItem key={item.to} {...item} />
+            <BottomItem key={item.to} {...item} badge={badgeFor(item.to)} />
           ))}
         </div>
       </nav>
-
-      <AchievementToast />
     </div>
   );
 }
 
-function BottomItem({ to, label, icon: Icon, end }: (typeof NAV)[number]) {
+function BottomItem({ to, label, icon: Icon, end, badge }: (typeof NAV)[number] & { badge: number }) {
   return (
     <NavLink
       to={to}
@@ -147,7 +150,10 @@ function BottomItem({ to, label, icon: Icon, end }: (typeof NAV)[number]) {
     >
       {({ isActive }) => (
         <>
-          <Icon className={`h-6 w-6 ${isActive ? 'text-violet-300' : ''}`} />
+          <span className="relative">
+            <Icon className={`h-6 w-6 ${isActive ? 'text-violet-300' : ''}`} />
+            {badge > 0 && <CountBadge count={badge} className="absolute -right-2.5 -top-1.5" />}
+          </span>
           {label}
         </>
       )}
