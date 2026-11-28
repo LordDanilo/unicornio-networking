@@ -110,9 +110,9 @@ Reinicia `npm run dev` después de cambiarla.
 7. **Logros**: se desbloquean automáticamente, sin ventanas emergentes. Una burbuja roja con el número de logros nuevos aparece en “Logros” (como los mensajes sin leer) y se limpia al abrir la sección, donde los nuevos se marcan como “Nuevo”. Los secretos no aparecen en la lista hasta descubrirse.
 
 ### Lista de personas del evento (códigos)
-Las personas registrables están en [`src/data/roster.ts`](src/data/roster.ts): 29 inscritos del formulario de registro, numerados `01`–`29` por orden de inscripción (columna *Timestamp*), con su nombre y su área (QA, DEV o Seguridad). No se guardan correos.
+Las personas registrables están en [`src/data/roster.ts`](src/data/roster.ts): 27 personas, numeradas `01`–`27` por orden de inscripción (columna *Timestamp*, con ajustes manuales), con su nombre y su área (QA, DEV o Seguridad). No se guardan correos.
 
-Para agregar más, añade una línea `{ code: '30', name: '...', category: 'QA' | 'DEV' | 'SECURITY' }`, haz commit y push: GitHub Pages se vuelve a desplegar solo. Escribir “1” equivale a “01”.
+Para agregar más, añade una línea `{ code: '28', name: '...', category: 'QA' | 'DEV' | 'SECURITY' }`, haz commit y push: GitHub Pages se vuelve a desplegar solo. Escribir “1” equivale a “01”.
 
 ### Administrador
 1. Enlace discreto **Admin Access** en el footer → contraseña.

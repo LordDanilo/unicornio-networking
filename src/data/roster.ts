@@ -33,16 +33,14 @@ export const ROSTER: RosterEntry[] = [
   { code: '17', name: "Ali Ronal Vasquez Montan", category: 'DEV' },
   { code: '18', name: "Gabriela Abril Cardenas Calizaya", category: 'QA' },
   { code: '19', name: "Adan Alberto Llanos Zela", category: 'SECURITY' },
-  { code: '20', name: "Cristian Sajama Choque", category: 'DEV' },
+  { code: '20', name: "Stefany Saavedra Garcia", category: 'DEV' },
   { code: '21', name: "André Helian Aldunate Guzmán", category: 'DEV' },
-  { code: '22', name: "Andres Juan Jose Revollo Huanca", category: 'QA' },
+  { code: '22', name: "Viviana Laura Bermudez Torrico", category: 'QA' },
   { code: '23', name: "Marcia Briza Lafuente Paniagua", category: 'SECURITY' },
   { code: '24', name: "Paul Rodrigo Larico Viscarra", category: 'QA' },
-  { code: '25', name: "Mauricio Ramos Crespo", category: 'DEV' },
+  { code: '25', name: "Mauricio Uzeda Rocha", category: 'SECURITY' },
   { code: '26', name: "Camila Magne Hinojosa", category: 'SECURITY' },
   { code: '27', name: "Mayely Lorena Lazcano Figueroa", category: 'SECURITY' },
-  { code: '28', name: "Stefany Saavedra Garcia", category: 'DEV' },
-  { code: '29', name: "Mauricio Uzeda Rocha", category: 'SECURITY' },
 ];
 
 /** Normaliza el código: sin espacios y con al menos 2 dígitos ("1" → "01"). */
