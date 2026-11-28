@@ -41,6 +41,10 @@ export const ROSTER: RosterEntry[] = [
   { code: '25', name: "Mauricio Uzeda Rocha", category: 'SECURITY' },
   { code: '26', name: "Camila Magne Hinojosa", category: 'SECURITY' },
   { code: '27', name: "Mayely Lorena Lazcano Figueroa", category: 'SECURITY' },
+  { code: '30', name: "Abel", category: 'SECURITY' },
+  { code: '31', name: "Stephany", category: 'QA' },
+  { code: '32', name: "Alejandro", category: 'DEV' },
+  { code: '33', name: "Danilo", category: 'DEV' },
 ];
 
 /** Normaliza el código: sin espacios y con al menos 2 dígitos ("1" → "01"). */
