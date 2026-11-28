@@ -1,6 +1,7 @@
 import type { Database, ID, Participant, ParticipantStats } from '../types';
 import { nowIso } from '../utils/id';
 import * as db from './db';
+import { pushRankingsRevealed } from './remote';
 import { computeStats } from './stats';
 
 export interface LeaderboardDef {
@@ -61,9 +62,12 @@ export function computeLeaderboards(state: Database): LeaderboardResult[] {
   });
 }
 
-export function setRankingsRevealed(revealed: boolean): void {
+/** Cambia la revelación localmente y en la base compartida. Devuelve false si la nube falló. */
+export async function setRankingsRevealed(revealed: boolean): Promise<boolean> {
+  const revealedAt = revealed ? nowIso() : undefined;
   db.update((s) => ({
     ...s,
-    settings: { ...s.settings, rankingsRevealed: revealed, revealedAt: revealed ? nowIso() : undefined },
+    settings: { ...s.settings, rankingsRevealed: revealed, revealedAt },
   }));
+  return pushRankingsRevealed(revealed, revealedAt);
 }

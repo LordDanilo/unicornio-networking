@@ -12,7 +12,7 @@ Aplicación web *Mobile First* para acompañar una actividad presencial de netwo
 - Node.js 18+ (probado con Node 20)
 - npm 9+
 
-No necesita backend, servicios externos ni credenciales de terceros.
+Funciona sin backend. Opcionalmente se conecta a una base compartida gratuita (Supabase) para que el admin vea los datos de todos los celulares.
 
 ## Instalación y ejecución
 
@@ -57,7 +57,26 @@ Notas:
 - La ruta base se toma del nombre del repo automáticamente. Si el repo se llama `<tu-usuario>.github.io`, cambia `BASE_PATH` a `/` en el workflow.
 - `404.html` es una copia de `index.html` para que funcione recargar o abrir directamente `/app` o `/admin`.
 - La contraseña de admin queda dentro del JavaScript publicado: cualquiera con conocimientos técnicos puede leerla. Úsala solo para pruebas.
-- **Cada celular guarda sus propios datos (localStorage)**: el panel de admin publicado solo verá los participantes del navegador donde se abra. Para estadísticas y rankings globales del evento hace falta un backend (Supabase).
+- Sin base compartida, cada celular guarda solo sus propios datos. Configura Supabase (siguiente sección) para que el admin vea a todos.
+
+## Base de datos compartida (Supabase, gratis)
+
+Con Supabase configurado, cada celular sigue guardando todo localmente (funciona aunque se corte el internet) y además sube sus datos a la nube unos segundos después de cada cambio. El **panel de admin** y la página de **Resultados** leen los datos de **todos los celulares** y se actualizan solos cada ~15–30 s. La revelación de rankings también se comparte.
+
+1. Crea una cuenta y un proyecto en <https://supabase.com> (plan Free). Elige una región cercana y guarda la contraseña de la base que te pida (no la necesita la app).
+2. En el proyecto: **SQL Editor → New query**, pega el contenido de [`supabase/schema.sql`](supabase/schema.sql) y pulsa **Run**.
+3. En **Project Settings → API** (o **Connect**) copia:
+   - **Project URL** → `VITE_SUPABASE_URL`
+   - la clave **anon / public** (o *publishable*) → `VITE_SUPABASE_ANON_KEY`. **Nunca** uses la clave `service_role` / *secret*.
+4. En GitHub: **Settings → Secrets and variables → Actions → New repository secret**, crea `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` con esos valores.
+5. **Actions → Deploy to GitHub Pages → Run workflow** (o haz cualquier push) para recompilar con la base activada.
+6. Para probar en local, pon los mismos valores en tu `.env` y reinicia `npm run dev`.
+
+Cómo saber que funciona: en el panel de admin aparece “☁ Todos los celulares”; en el menú del participante aparece “Guardado en la nube”.
+
+> ⚠️ Alpha: con la clave pública cualquiera que inspeccione la app podría leer o escribir estas tablas (nombres, preguntas y respuestas del evento). Es aceptable para una prueba; para producción hace falta Supabase Auth y políticas por usuario. Los datos **demo** nunca se suben.
+
+Antes del evento real, borra los datos de prueba en **Admin → Datos → Borrar base compartida** (pide escribir `BORRAR`).
 
 ## Variables de entorno
 
@@ -70,6 +89,8 @@ VITE_ADMIN_PASSWORD=unicornio-admin
 | Variable              | Uso                                   | Valor por defecto si falta |
 | --------------------- | ------------------------------------- | -------------------------- |
 | `VITE_ADMIN_PASSWORD` | Contraseña del panel de administrador | `unicornio-admin`          |
+| `VITE_SUPABASE_URL`   | URL del proyecto Supabase (opcional)  | vacío → solo local         |
+| `VITE_SUPABASE_ANON_KEY` | Clave pública *anon* de Supabase (opcional) | vacío → solo local  |
 
 Reinicia `npm run dev` después de cambiarla.
 
@@ -85,19 +106,13 @@ Reinicia `npm run dev` después de cambiarla.
 5. **Hacer pregunta**: el participante escribe su propia pregunta (o la **dicta por voz** con “Dictar pregunta por voz”) y la respuesta. “Guardar y hacer otra pregunta” permite encadenar varias. En la ficha también se puede eliminar a la persona y agregar notas.
    - El dictado usa el reconocimiento de voz del navegador (Web Speech API): gratis, sin claves. Funciona en Chrome (Android/escritorio), Edge y Safari (iPhone); necesita HTTPS (GitHub Pages) o localhost, permiso de micrófono y conexión a internet. En Firefox el botón no aparece.
 
-### Lista de personas del evento (códigos)
-Las personas registrables están en [`src/data/roster.ts`](src/data/roster.ts):
-
-| Código | Nombre | Área      |
-| ------ | ------ | --------- |
-| 01     | Asuri  | QA        |
-| 02     | Danilo | DEV       |
-| 03     | Jinx   | Seguridad |
-| 04     | Dariel | QA        |
-
-Para agregar más, añade una línea `{ code: '05', name: '...', category: 'QA' | 'DEV' | 'SECURITY' }`, haz commit y push: GitHub Pages se vuelve a desplegar solo. Escribir “1” equivale a “01”.
 6. **Misiones**: tres misiones, se marcan como completadas y opcionalmente se asocian a una persona.
 7. **Logros**: se desbloquean automáticamente, sin ventanas emergentes. Una burbuja roja con el número de logros nuevos aparece en “Logros” (como los mensajes sin leer) y se limpia al abrir la sección, donde los nuevos se marcan como “Nuevo”. Los secretos no aparecen en la lista hasta descubrirse.
+
+### Lista de personas del evento (códigos)
+Las personas registrables están en [`src/data/roster.ts`](src/data/roster.ts): 29 inscritos del formulario de registro, numerados `01`–`29` por orden de inscripción (columna *Timestamp*), con su nombre y su área (QA, DEV o Seguridad). No se guardan correos.
+
+Para agregar más, añade una línea `{ code: '30', name: '...', category: 'QA' | 'DEV' | 'SECURITY' }`, haz commit y push: GitHub Pages se vuelve a desplegar solo. Escribir “1” equivale a “01”.
 
 ### Administrador
 1. Enlace discreto **Admin Access** en el footer → contraseña.
@@ -154,7 +169,8 @@ Los componentes no tocan `localStorage`: llaman a funciones de `services/`. Para
 
 ## Limitaciones de la Alpha
 
-- **localStorage es local**: los datos solo existen en el navegador y dispositivo donde se crearon. No hay sincronización entre celulares; el panel de admin solo ve los participantes de **su propio navegador**. Para probar el panel, usa los datos demo o crea varios participantes en el mismo navegador.
+- **Sin Supabase**, los datos solo existen en el navegador donde se crearon y el panel de admin solo ve ese navegador. **Con Supabase**, cada celular sube sus datos y el admin ve a todos (ver *Base de datos compartida*).
+- El participante sigue identificándose por dispositivo: si cambia de celular o borra los datos del navegador, empieza de cero (sus datos ya subidos siguen visibles para el admin).
 - Las pestañas del mismo navegador sí se sincronizan entre sí.
 - Borrar los datos del navegador elimina la información.
 - Sin cuentas ni autenticación de participantes (decisión de producto).
