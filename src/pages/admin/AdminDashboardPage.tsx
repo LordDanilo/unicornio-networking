@@ -2,14 +2,11 @@ import {
   Award,
   BarChart3,
   ChevronRight,
-  Cloud,
-  CloudOff,
   Database as DbIcon,
   Download,
   Eye,
   EyeOff,
   MessageSquareQuote,
-  RefreshCw,
   Search,
   Target,
   Trash2,
@@ -23,15 +20,14 @@ import { CategoryIcon } from '../../components/icons';
 import { LeaderboardCard } from '../../components/LeaderboardCard';
 import { Avatar, CategoryBadge } from '../../components/ui';
 import { CATEGORIES } from '../../data/categories';
-import { useEventData } from '../../hooks/useEventData';
+import { useDb } from '../../hooks/useDb';
 import * as db from '../../services/db';
 import { clearDemoData, hasDemoData, seedDemoData } from '../../services/demo';
 import { exportAnswers, exportContacts, exportGlobalStats, exportParticipants, exportRankings } from '../../services/export';
 import { computeLeaderboards, setRankingsRevealed } from '../../services/rankings';
-import { deleteAllRemoteData } from '../../services/remote';
 import { computeGlobalStats, computeStats } from '../../services/stats';
 import type { Database } from '../../types';
-import { formatDateTime, normalize, timeAgo } from '../../utils/format';
+import { formatDateTime, normalize } from '../../utils/format';
 
 type Tab = 'overview' | 'answers' | 'participants' | 'rankings' | 'data';
 
@@ -44,24 +40,16 @@ const TABS: { id: Tab; label: string; icon: typeof Users }[] = [
 ];
 
 export function AdminDashboardPage() {
-  const event = useEventData();
-  const state = event.data;
+  const state = useDb();
   const [tab, setTab] = useState<Tab>('overview');
   const global = useMemo(() => computeGlobalStats(state), [state]);
   const boards = useMemo(() => computeLeaderboards(state), [state]);
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3 animate-fade-up">
-        <div>
-          <h1 className="font-display text-2xl font-bold">Admin Dashboard</h1>
-          <SourceLine event={event} />
-        </div>
-        {event.remoteEnabled && (
-          <button onClick={event.refresh} className="btn-secondary min-h-[40px] px-3 text-sm" disabled={event.loading}>
-            <RefreshCw className={`h-4 w-4 ${event.loading ? 'animate-spin' : ''}`} /> Actualizar
-          </button>
-        )}
+      <div className="mb-5 animate-fade-up">
+        <h1 className="font-display text-2xl font-bold">Admin Dashboard</h1>
+        <p className="text-sm text-violet-200/60">Datos de este navegador</p>
       </div>
 
       <div className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
@@ -112,31 +100,8 @@ export function AdminDashboardPage() {
         </div>
       )}
 
-      {tab === 'data' && <DataPanel state={state} remoteEnabled={event.remoteEnabled} onRemoteCleared={event.refresh} />}
+      {tab === 'data' && <DataPanel state={state} />}
     </div>
-  );
-}
-
-function SourceLine({ event }: { event: ReturnType<typeof useEventData> }) {
-  if (!event.remoteEnabled) {
-    return (
-      <p className="mt-0.5 flex items-center gap-1.5 text-sm text-amber-200/80">
-        <CloudOff className="h-4 w-4" /> Solo datos de este navegador (base compartida no configurada)
-      </p>
-    );
-  }
-  if (event.error) {
-    return (
-      <p className="mt-0.5 flex items-center gap-1.5 text-sm text-rose-300">
-        <CloudOff className="h-4 w-4" /> No se pudo leer la base compartida. Revisa la conexión.
-      </p>
-    );
-  }
-  return (
-    <p className="mt-0.5 flex items-center gap-1.5 text-sm text-violet-200/60">
-      <Cloud className="h-4 w-4 text-emerald-300" /> Todos los celulares · se actualiza solo
-      {event.loadedAt && ` · ${timeAgo(event.loadedAt)}`}
-    </p>
   );
 }
 
@@ -151,10 +116,7 @@ function Stat({ icon, label, value }: { icon: ReactNode; label: string; value: n
 }
 
 function RevealPanel({ revealed, revealedAt }: { revealed: boolean; revealedAt?: string }) {
-  const [error, setError] = useState(false);
-  const change = async (next: boolean) => {
-    setError(!(await setRankingsRevealed(next)));
-  };
+  const change = (next: boolean) => setRankingsRevealed(next);
   return (
     <div className={`card flex flex-col gap-4 p-5 sm:flex-row sm:items-center ${revealed ? 'border-fuchsia-400/40 bg-fuchsia-500/10' : ''}`}>
       <div className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${revealed ? 'bg-fuchsia-500/25 text-fuchsia-200' : 'bg-white/5 text-violet-300/70'}`}>
@@ -167,14 +129,13 @@ function RevealPanel({ revealed, revealedAt }: { revealed: boolean; revealedAt?:
             ? `Revelados ${revealedAt ? formatDateTime(revealedAt) : ''}. Los participantes ven la sección Resultados.`
             : 'Los participantes no saben qué rankings existen. Revélalos todos a la vez en la premiación.'}
         </p>
-        {error && <p className="mt-1 text-sm text-rose-300">No se pudo guardar en la base compartida. Inténtalo de nuevo.</p>}
       </div>
       {revealed ? (
-        <button className="btn-secondary" onClick={() => void change(false)}>
+        <button className="btn-secondary" onClick={() => change(false)}>
           <EyeOff className="h-5 w-5" /> Ocultar de nuevo
         </button>
       ) : (
-        <button className="btn-primary" onClick={() => window.confirm('¿Revelar TODOS los rankings a los participantes?') && void change(true)}>
+        <button className="btn-primary" onClick={() => window.confirm('¿Revelar TODOS los rankings a los participantes?') && change(true)}>
           <Trophy className="h-5 w-5" /> Revelar todos
         </button>
       )}
@@ -286,7 +247,7 @@ function ParticipantsList({ state }: { state: Database }) {
   );
 }
 
-function DataPanel({ state, remoteEnabled, onRemoteCleared }: { state: Database; remoteEnabled: boolean; onRemoteCleared: () => void }) {
+function DataPanel({ state }: { state: Database }) {
   const demo = hasDemoData(state);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -298,25 +259,11 @@ function DataPanel({ state, remoteEnabled, onRemoteCleared }: { state: Database;
     { label: 'Rankings', run: () => exportRankings(state) },
   ];
 
-  const clearRemote = async () => {
-    const typed = window.prompt('Esto borra de la base compartida los datos de TODOS los celulares. No se puede deshacer.\n\nEscribe BORRAR para confirmar:');
-    if (typed !== 'BORRAR') return;
-    try {
-      await deleteAllRemoteData();
-      setMsg('Datos compartidos borrados. (Un celular que siga usando la app volverá a subir sus datos al registrar algo nuevo o recargar.)');
-      onRemoteCleared();
-    } catch {
-      setMsg('No se pudieron borrar los datos compartidos.');
-    }
-  };
-
   return (
     <div className="grid gap-5 animate-fade-up lg:grid-cols-2">
       <section className="card p-5">
         <h2 className="section-title">Exportar CSV</h2>
-        <p className="mt-1 text-sm text-violet-200/60">
-          {remoteEnabled ? 'Descarga los datos de todos los celulares.' : 'Descarga los datos de este navegador.'}
-        </p>
+        <p className="mt-1 text-sm text-violet-200/60">Descarga los datos de este navegador.</p>
         <div className="mt-4 grid gap-2">
           {exports.map((e) => (
             <button key={e.label} onClick={e.run} className="btn-secondary justify-between">
@@ -329,7 +276,7 @@ function DataPanel({ state, remoteEnabled, onRemoteCleared }: { state: Database;
       <section className="card p-5">
         <h2 className="section-title">Datos de prueba</h2>
         <p className="mt-1 text-sm text-violet-200/60">
-          Los datos demo solo existen en este navegador (nunca se suben a la base compartida). Se marcan como “demo”.
+          Genera participantes demo para probar estadísticas y rankings. Se marcan como “demo” y se limpian sin tocar los datos reales.
         </p>
         {msg && <p className="mt-3 rounded-lg bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">{msg}</p>}
         <div className="mt-4 grid gap-2">
@@ -355,19 +302,14 @@ function DataPanel({ state, remoteEnabled, onRemoteCleared }: { state: Database;
           <button
             className="btn-danger mt-3"
             onClick={() => {
-              if (window.confirm('¿Reiniciar TODOS los datos de ESTE navegador? No borra la base compartida. No se puede deshacer.')) {
+              if (window.confirm('¿Reiniciar TODOS los datos de este navegador (participantes reales y demo)? No se puede deshacer.')) {
                 db.reset();
-                setMsg('Datos de este navegador reiniciados.');
+                setMsg('Todos los datos fueron reiniciados.');
               }
             }}
           >
-            <Trash2 className="h-5 w-5" /> Reiniciar datos de este navegador
+            <Trash2 className="h-5 w-5" /> Reiniciar todos los datos
           </button>
-          {remoteEnabled && (
-            <button className="btn-danger" onClick={() => void clearRemote()}>
-              <Trash2 className="h-5 w-5" /> Borrar base compartida (todos los celulares)
-            </button>
-          )}
         </div>
       </section>
     </div>

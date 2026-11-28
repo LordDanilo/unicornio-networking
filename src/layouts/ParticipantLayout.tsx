@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Logo } from '../components/Logo';
 import { Starfield } from '../components/Starfield';
-import { SyncIndicator } from '../components/SyncIndicator';
 import { Avatar, CountBadge } from '../components/ui';
 import { useDb } from '../hooks/useDb';
 import { useActiveParticipant } from '../hooks/useSession';
@@ -72,7 +71,6 @@ export function ParticipantLayout() {
             <Avatar name={participant.name} size="sm" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{participant.name}</p>
-              <SyncIndicator />
               <button onClick={switchParticipant} className="text-xs text-violet-300/70 hover:text-violet-200">
                 Cambiar participante
               </button>
@@ -99,9 +97,6 @@ export function ParticipantLayout() {
                   <p className="px-3 py-2 text-xs text-violet-200/60">
                     Sesión de <span className="font-semibold text-white">{participant.name}</span>
                   </p>
-                  <div className="px-3 pb-2">
-                    <SyncIndicator />
-                  </div>
                   <button onClick={switchParticipant} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-violet-100 hover:bg-white/5">
                     <LogOut className="h-4 w-4" /> Cambiar participante
                   </button>

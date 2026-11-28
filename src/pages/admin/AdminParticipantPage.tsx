@@ -6,21 +6,17 @@ import { Avatar, CategoryBadge, PageHeader } from '../../components/ui';
 import { getAchievement } from '../../data/achievements';
 import { CATEGORIES } from '../../data/categories';
 import { MISSIONS } from '../../data/missions';
-import { useEventData } from '../../hooks/useEventData';
+import { useDb } from '../../hooks/useDb';
 import { computeStats } from '../../services/stats';
 import { formatDateTime } from '../../utils/format';
 
 export function AdminParticipantPage() {
   const { id } = useParams();
-  const { data: state, loadedAt, remoteEnabled } = useEventData();
+  const state = useDb();
   const participant = state.participants.find((p) => p.id === id);
   const stats = useMemo(() => (participant ? computeStats(state, participant.id) : null), [state, participant]);
 
-  if (!participant || !stats) {
-    // Con base compartida, esperar la primera carga antes de redirigir.
-    if (remoteEnabled && !loadedAt) return <p className="py-10 text-center text-sm text-violet-200/60">Cargando…</p>;
-    return <Navigate to="/admin" replace />;
-  }
+  if (!participant || !stats) return <Navigate to="/admin" replace />;
 
   const contacts = state.contacts.filter((c) => c.participantId === participant.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const answers = state.answers.filter((a) => a.participantId === participant.id);

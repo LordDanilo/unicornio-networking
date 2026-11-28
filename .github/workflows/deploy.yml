@@ -35,9 +35,6 @@ jobs:
           # Secreto del repo (Settings → Secrets and variables → Actions).
           # Si no existe, la app usa la contraseña de desarrollo "unicornio-admin".
           VITE_ADMIN_PASSWORD: ${{ secrets.VITE_ADMIN_PASSWORD }}
-          # Base de datos compartida (Supabase). Si no existen, la app funciona solo local.
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
       # GitHub Pages no conoce las rutas de React: 404.html = index.html
       # permite recargar o abrir directamente /app, /admin, etc.
